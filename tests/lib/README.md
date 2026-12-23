@@ -8,7 +8,7 @@
 
 - 来源：<https://git.openwrt.org/project/libubox.git>
 - libubox 整体使用 ISC 许可（部分组件 GPL-2.0），该文件本身未携带独立的许可声明
-- 插件自身的代码是 MIT（见仓库根目录 `LICENSE`）
+- 插件自身的代码是 MITNC-1.0（见仓库根目录 `LICENSE`）
 
 `jshn.sh` 的 `json_*` 函数是纯 shell 实现，但 `json_dump()` 会调用同名的 `jshn`
 **二进制**（OpenWrt 自带）。构建机上没有该二进制，因此 `tests/lib/jshn` 是一个

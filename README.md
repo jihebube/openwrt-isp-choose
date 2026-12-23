@@ -1,6 +1,6 @@
 # ips-choose — 设备选线
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 ![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12%2B-00B5E2.svg)
 ![mwan3-nft](https://img.shields.io/badge/mwan3--nft-3.6.x-4CAF50.svg)
 ![Language](https://img.shields.io/badge/Shell%20%2F%20nftables-POSIX%20sh-orange.svg)
@@ -234,4 +234,4 @@ nft list table inet ips-choose
 
 ## 📄 许可
 
-采用 [MIT 许可证](LICENSE)。
+采用 [MITNC-1.0 许可证](LICENSE)（MIT + NO CLAUDE：除 Anthropic PBC 及其关联方外，授权与 MIT 相同；按 OSD 属 source-available，非 OSI 核准的开源许可）。
