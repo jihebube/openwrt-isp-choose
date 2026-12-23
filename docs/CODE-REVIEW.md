@@ -1,4 +1,4 @@
-# ips-choose 发布前代码审查
+# isp-choose 发布前代码审查
 
 **总体判断：修完 3 个阻断项才能发版。**
 
@@ -17,7 +17,7 @@
 | apk / opkg | 核对上游打包逻辑，未实际运行 SDK 构建 |
 | 文件修改 | 无 |
 
-以下位置使用文件短名，`luci.ips-choose` 指 rpcd 后端。
+以下位置使用文件短名，`luci.isp-choose` 指 rpcd 后端。
 
 ---
 
@@ -36,7 +36,7 @@ function notify(type, msg) {
 }
 
 var span = E('span', {
-    'class': 'ips-choose-note',
+    'class': 'isp-choose-note',
     title: _('点击编辑备注名')
 }, [ d.note || '—' ]);
 
@@ -53,8 +53,8 @@ IP、MAC 等动态文本也建议一并改掉。`input` 的 `value` 属性可以
 
 ### [阻断] nft 已成功加载后，缓存文件移动失败会导致 UCI 回滚而内核保留新规则
 
-- **位置：** `apply.sh:205-221`，`luci.ips-choose:489-504`
-- **现状：** `nft -f` 成功之后才执行 `mv "$tmp" "$NFT_FILE"`。如果 `mv` 失败，apply 返回失败。后端将其与 nft 加载失败统一处理，只执行 `uci revert ips-choose`。
+- **位置：** `apply.sh:205-221`，`luci.isp-choose:489-504`
+- **现状：** `nft -f` 成功之后才执行 `mv "$tmp" "$NFT_FILE"`。如果 `mv` 失败，apply 返回失败。后端将其与 nft 加载失败统一处理，只执行 `uci revert isp-choose`。
 - **后果：** 原来设备钉 wan，用户切到 wan2。内核已经加载 wan2 规则，随后缓存文件重命名因文件系统或目标路径异常失败。页面提示保存失败，UCI 恢复为 wan，实际流量仍然走 wan2。之后刷新页面看到的也是 wan，直到再次成功 apply 或重启才恢复一致。
 - **修法：** 将 `nft -f` 成功作为运行规则的生效边界。缓存文件发布失败只记录告警，不能再向调用方返回“规则未生效”。
 
@@ -73,17 +73,17 @@ fi
 return 0
 ```
 
-这里的 `/tmp/ips-choose.nft` 只是生成结果缓存。现有启动和重载逻辑都会重新生成规则，因此可以这样处理。
+这里的 `/tmp/isp-choose.nft` 只是生成结果缓存。现有启动和重载逻辑都会重新生成规则，因此可以这样处理。
 
 ---
 
-### [阻断] 读取 ips-choose 配置失败时仍可能生成合法空表，清掉全部现有钉线
+### [阻断] 读取 isp-choose 配置失败时仍可能生成合法空表，清掉全部现有钉线
 
 - **位置：** `apply.sh:129-133、151-156、210-220`
 - **现状：** 设备枚举使用管道：
 
 ```sh
-sections=$($UCI show ips-choose 2>/dev/null | sed -n '...')
+sections=$($UCI show isp-choose 2>/dev/null | sed -n '...')
 ```
 
   没有检查 `uci show` 的退出状态。逐条读取 MAC、line 时也将读取失败视作空字段并直接跳过。
@@ -94,18 +94,18 @@ sections=$($UCI show ips-choose 2>/dev/null | sed -n '...')
 ```sh
 local config
 
-config=$($UCI -q show ips-choose 2>/dev/null) || {
-    log "cannot read ips-choose configuration"
+config=$($UCI -q show isp-choose 2>/dev/null) || {
+    log "cannot read isp-choose configuration"
     return 1
 }
 
 [ -n "$config" ] || {
-    log "empty ips-choose configuration"
+    log "empty isp-choose configuration"
     return 1
 }
 
 sections=$(printf '%s\n' "$config" |
-    sed -n 's/^ips-choose\.\([^.=]*\)=device$/\1/p') || return 1
+    sed -n 's/^isp-choose\.\([^.=]*\)=device$/\1/p') || return 1
 ```
 
 逐条处理时至少改成：
@@ -127,25 +127,25 @@ sections=$(printf '%s\n' "$config" |
 
 ### [重要] `uci delete` 的失败全部被忽略，取消钉线可能假成功
 
-- **位置：** `luci.ips-choose:472、481、483-487、545-550`
+- **位置：** `luci.isp-choose:472、481、483-487、545-550`
 - **现状：** 所有 `uci set` 都检查返回值，所有 `uci delete` 都没有检查。删除后虽然重新读取了字段，但没有核对读取结果是否符合用户要求。
 - **后果：** 已钉 wan2 的设备点击“不钉”，如果删除 line 失败，下一次 apply 仍然读取 wan2 并成功加载。后端最后却返回 `ok=1, line=none, applied=1`。前端提示已取消，刷新后又变回 wan2。清空备注存在相同问题。
 - **修法：** 对已经确认存在的字段严格检查删除结果，并在 apply 前核对最终值。
 
 ```sh
 if [ -z "$target" ] && [ -n "$old" ]; then
-    if ! $UCI -q delete "ips-choose.$sec.line"; then
-        $UCI revert ips-choose 2>/dev/null
+    if ! $UCI -q delete "isp-choose.$sec.line"; then
+        $UCI revert isp-choose 2>/dev/null
         emit_error "uci_failed" "cannot remove line"
         return
     fi
 fi
 
-line_now=$($UCI -q get "ips-choose.$sec.line" 2>/dev/null)
+line_now=$($UCI -q get "isp-choose.$sec.line" 2>/dev/null)
 [ "$line_now" = "none" ] && line_now=
 
 if [ "$line_now" != "$target" ]; then
-    $UCI revert ips-choose 2>/dev/null
+    $UCI revert isp-choose 2>/dev/null
     emit_error "uci_failed" "line verification failed"
     return
 fi
@@ -157,16 +157,16 @@ fi
 
 ### [重要] commit 失败后的补偿 apply 不检查结果，可能长期保留未提交规则
 
-- **位置：** `luci.ips-choose:499-504、551-555`
+- **位置：** `luci.isp-choose:499-504、551-555`
 - **现状：** commit 失败后依次执行 `uci revert` 和重新 apply，两个结果都被忽略。备注路径也没有检查 revert。
 - **后果：** overlay 空间不足导致 commit 失败，同时恰好有 WAN 掉线，第二次 apply 因探测失败退出。新规则继续留在内核，旧配置仍保存在闪存。页面只显示 commit 失败，管理员无法判断回滚是否完成。
 - **修法：** 至少检查补偿结果，明确报告运行状态可能不一致。更可靠的方案是在首次加载前保留上一份已验证的规则，补偿时优先恢复它，避免再次依赖实时线路探测。
 
 ```sh
-if ! $UCI commit ips-choose 2>/dev/null; then
-    if ! $UCI revert ips-choose 2>/dev/null ||
+if ! $UCI commit isp-choose 2>/dev/null; then
+    if ! $UCI revert isp-choose 2>/dev/null ||
        ! ISPCHOOSE_LOCKED=1 "$APPLY" apply >/dev/null 2>&1; then
-        logger -t ips-choose "commit and rollback failed"
+        logger -t isp-choose "commit and rollback failed"
         emit_error "rollback_failed" \
             "commit failed; runtime rules may differ from configuration"
         return
@@ -181,21 +181,21 @@ fi
 
 ---
 
-### [重要] 默认 UCI 暂存区是共享的，插件可能提交或撤销其他操作留下的 ips-choose 修改
+### [重要] 默认 UCI 暂存区是共享的，插件可能提交或撤销其他操作留下的 isp-choose 修改
 
-- **位置：** `luci.ips-choose:415-504、526-555`
-- **现状：** 插件持有自己的 flock，但所有 UCI 操作使用默认暂存区，而且 rollback 是整包 `uci revert ips-choose`。
-- **后果：** 管理员通过 SSH 修改了 `ips-choose.globals.lan_dev`，尚未 commit。这时用户在 LuCI 保存一条备注，插件可能顺带提交管理员的修改。若插件操作失败，整包 revert 又可能撤销这些已有修改。进程被强制终止后留下的暂存变更也可能被下次请求继承。
+- **位置：** `luci.isp-choose:415-504、526-555`
+- **现状：** 插件持有自己的 flock，但所有 UCI 操作使用默认暂存区，而且 rollback 是整包 `uci revert isp-choose`。
+- **后果：** 管理员通过 SSH 修改了 `isp-choose.globals.lan_dev`，尚未 commit。这时用户在 LuCI 保存一条备注，插件可能顺带提交管理员的修改。若插件操作失败，整包 revert 又可能撤销这些已有修改。进程被强制终止后留下的暂存变更也可能被下次请求继承。
 - **修法：** 最小方案是在获得锁之后检查是否已有未提交变更，有则拒绝本次写入。更完整的方案是使用隔离 UCI 事务目录，并确保 apply 读取同一事务视图。
 
 ```sh
-pending=$($UCI -q changes ips-choose 2>/dev/null) || {
+pending=$($UCI -q changes isp-choose 2>/dev/null) || {
     emit_error "uci_failed" "cannot inspect pending changes"
     return
 }
 
 if [ -n "$pending" ]; then
-    emit_error "uci_dirty" "ips-choose has pending configuration changes"
+    emit_error "uci_dirty" "isp-choose has pending configuration changes"
     return
 fi
 ```
@@ -206,7 +206,7 @@ fi
 
 ### [重要] 缺少 flock 时，rpcd 与 init.d 使用不同的互斥机制
 
-- **位置：** `luci.ips-choose:362-386`，`apply.sh:181-191`，`Makefile:11-12`
+- **位置：** `luci.isp-choose:362-386`，`apply.sh:181-191`，`Makefile:11-12`
 - **现状：** rpcd 找不到 flock 时使用 mkdir 目录锁。apply.sh 找不到 flock 时直接返回成功。Makefile 没有显式声明提供受支持 flock 命令的依赖。
 - **后果：** 精简固件缺少 flock 时，两个 RPC 写请求之间仍有目录锁，但 init.d 的 start、reload、stop 可以直接进入。同一时间 RPC 暂存配置、init.d 重建规则或清表，就可能产生运行状态错乱。此外，目录锁遇到进程被强制终止还会遗留。
 - **修法：** 两个脚本共用同一份锁实现。对于发布包，更简单的方案是确保提供兼容 `-w` 参数的 flock，并在缺失时明确失败。
@@ -231,7 +231,7 @@ flock -w 5 9 || return 1
 
 ### [重要] 单条 WAN 探测失败会阻断其他设备选线，双 WAN 全断时无法取消钉线
 
-- **位置：** `luci.ips-choose:425-435`，`apply.sh:122-126、165-169`，`devices.js:236-245、298-299`
+- **位置：** `luci.isp-choose:425-435`，`apply.sh:122-126、165-169`，`devices.js:236-245、298-299`
 - **现状：** 后端在判断目标是不是“不钉”之前就要求至少存在一条 WAN。build_file 又要求所有已配置的线路都能反查成功。
 - **后果：**
   - 两条 WAN 都掉线时，UI 提示只能选择“不钉”，实际选择仍会收到 `detect_failed`。
@@ -255,13 +255,13 @@ fi
 
 ### [重要] START=99 只保证调用顺序，慢拨号时启动失败后没有恢复机会
 
-- **位置：** `root/etc/init.d/ips-choose:6-15`，`apply.sh:122-126`
+- **位置：** `root/etc/init.d/isp-choose:6-15`，`apply.sh:122-126`
 - **现状：** start 和 reload 都是一次性调用 apply，失败后没有重试、接口事件触发或其他恢复路径。
-- **后果：** 冷启动时 PPPoE 拨号较慢，或者第二条 WAN 比第一条晚几十秒上线，S99ips-choose 执行时路由表尚未就绪。已有配置仍在，页面也显示已钉线，但本次启动可能一直没有 ips-choose 表。正常重启验收成功不能覆盖这种时序。
+- **后果：** 冷启动时 PPPoE 拨号较慢，或者第二条 WAN 比第一条晚几十秒上线，S99isp-choose 执行时路由表尚未就绪。已有配置仍在，页面也显示已钉线，但本次启动可能一直没有 isp-choose 表。正常重启验收成功不能覆盖这种时序。
 - **修法：** 保留 START=99，增加 WAN 上线后的重新应用入口。可以使用 iface hotplug，复用已有锁，并对连续事件做合并或有限重试。
 
 ```sh
-# /etc/hotplug.d/iface/95-ips-choose
+# /etc/hotplug.d/iface/95-isp-choose
 #!/bin/sh
 
 case "$ACTION" in
@@ -269,10 +269,10 @@ case "$ACTION" in
     *) exit 0 ;;
 esac
 
-/etc/init.d/ips-choose enabled || exit 0
+/etc/init.d/isp-choose enabled || exit 0
 
-/usr/lib/ips-choose/apply.sh apply ||
-    logger -t ips-choose "apply failed after $ACTION on $INTERFACE"
+/usr/lib/isp-choose/apply.sh apply ||
+    logger -t isp-choose "apply failed after $ACTION on $INTERFACE"
 ```
 
 还应考虑 mwan3 建立路由晚于该事件的情况，增加有上限的延迟重试。避免每个接口事件都无限启动后台任务。
@@ -281,7 +281,7 @@ esac
 
 ### [重要] LAN 接口探测不一致，不存在的接口也可能成功加载永不命中的规则
 
-- **位置：** `luci.ips-choose:48-55`，`apply.sh:129-131、147`
+- **位置：** `luci.isp-choose:48-55`，`apply.sh:129-131、147`
 - **现状：** RPC 枚举设备时支持 `network.lan.ifname`，生成规则时没有这个回退。生成器还将 `$lan` 原样插入 nft 引号，未验证接口名和接口是否存在。
 - **后果：** 旧配置只提供 `network.lan.ifname`，实际 LAN 是 `br-home`，页面能够正确列出设备，规则却监听 `br-lan`。由于 nft 的 `iifname` 可以匹配尚不存在的接口名，语法检查与加载都可能成功，实际计数永远为零。手工配置的异常接口名还可能破坏生成文件。
 - **修法：** 两处共用 LAN 探测逻辑，限制为单个合法接口名，并在应用前验证接口存在。
@@ -321,12 +321,12 @@ $IP link show dev "$lan" >/dev/null 2>&1 || {
 do_clear() {
     local tables
 
-    if ! $NFT delete table inet ips-choose 2>/dev/null; then
+    if ! $NFT delete table inet isp-choose 2>/dev/null; then
         tables=$($NFT list tables 2>/dev/null) || return 1
 
         if printf '%s\n' "$tables" |
-            grep -qx 'table inet ips-choose'; then
-            log "cannot delete inet ips-choose"
+            grep -qx 'table inet isp-choose'; then
+            log "cannot delete inet isp-choose"
             return 1
         fi
     fi
@@ -348,13 +348,13 @@ prerm 应统一走持锁的 clear，失败时至少记录系统日志，去掉�
 
 ### [重要] `enabled=0` 时保存选线仍返回 `applied=1`
 
-- **位置：** `apply.sh:200-204`，`luci.ips-choose:489-510`，`devices.js:190-196`
+- **位置：** `apply.sh:200-204`，`luci.isp-choose:489-510`，`devices.js:190-196`
 - **现状：** globals.enabled 为 0 时 apply 的成功含义是清表。RPC 不检查这一状态，仍返回已应用，前端提示新连接立即生效。
 - **后果：** 管理员手工停用了功能，用户仍可以在页面保存 wan2。配置确实写进 UCI，内核却没有规则，界面给出的成功消息与实际状态相反。
 - **修法：** 选择一种明确语义。最小改动是停用期间拒绝修改线路，但保留备注编辑。
 
 ```sh
-enabled=$($UCI -q get ips-choose.globals.enabled 2>/dev/null)
+enabled=$($UCI -q get isp-choose.globals.enabled 2>/dev/null)
 
 if [ "$enabled" = "0" ]; then
     emit_error "disabled" "device pinning is disabled"
@@ -421,7 +421,7 @@ m=$((raw))
 
 ### [建议] 线路名称缺少独立白名单，awk 匹配也不是严格的原始字符串比较
 
-- **位置：** `apply.sh:83-98、165`，`luci.ips-choose:430-435`
+- **位置：** `apply.sh:83-98、165`，`luci.isp-choose:430-435`
 - **现状：** 线路名来自 network section，先拼入 `|` 分隔记录，再通过 `awk -v l="$target"` 比较。没有要求 section 必须是命名 interface，也没有排除保留名称 `none`。
 - **后果：** 异常配置容易造成线路 ID 展示错误、无法选择或匹配歧义。`awk -v` 对带反斜杠的值还可能做转义解释。正常的线路名没有直接写进 nft 规则，因此这里没有发现由 line 直接产生任意 nft 语句的路径。
 - **修法：** 发现线路和接收目标时共用同一套名称限制。
@@ -482,7 +482,7 @@ sel.disabled = !!pending[d.mac];
 
 ### [建议] list 业务错误被显示成没有设备，失效线路会显示为空白下拉
 
-- **位置：** `devices.js:35-46、236-245、278-299`，`luci.ips-choose:40-46、302-305`
+- **位置：** `devices.js:35-46、236-245、278-299`，`luci.isp-choose:40-46、302-305`
 - **现状：** 后端错误结构是 `{ok:0, err, msg}`，前端初始化只读取 `data.error`。同时下拉直接设置 `sel.value = d.line`，没有考虑这一线路已经不在 options 中。
 - **后果：** 临时目录创建失败时，页面可能只显示“没有匹配的设备”和 WAN 未检测到，而实际错误被吞掉。已钉 wan2 的设备在 wan2 掉线后，下拉显示空白，用户看不出原绑定。返回非数组的 truthy `devices` 还会导致 `.filter()` 报错。
 - **修法：** 统一规范化 list 返回值，初始加载和冲突后的 reload 共用。对已配置但不可用的线路提供明确占位项。
@@ -525,8 +525,8 @@ if (d.line && !state.lines.some(function(l) {
 - **修法：** 如果确实要求链接作为包文件交付，使用同时进入最终 IDIR 的安装路径。最简单的是将链接直接纳入 `root/etc/rc.d/` 源码目录，让 luci.mk 的标准复制流程处理，并保留 postinst 作为安装时保障。
 
 ```text
-root/etc/rc.d/S99ips-choose -> ../init.d/ips-choose
-root/etc/rc.d/K10ips-choose -> ../init.d/ips-choose
+root/etc/rc.d/S99isp-choose -> ../init.d/isp-choose
+root/etc/rc.d/K10isp-choose -> ../init.d/isp-choose
 ```
 
 若决定完全依赖标准安装启用机制，也应明确卸载时由谁负责 disable。这里报告的是上游构建路径差异，没有将已实测成功的自动启动重新判为失败。
@@ -535,7 +535,7 @@ root/etc/rc.d/K10ips-choose -> ../init.d/ips-choose
 
 - 25.12 的 [luci.mk L210-L228](https://github.com/openwrt/luci/blob/openwrt-25.12/luci.mk#L210-L228) 会复制 `root/` 内容，并允许已有自定义 postinst 生效。
 - [package-pack.mk L461-L537](https://github.com/openwrt/openwrt/blob/openwrt-25.12/include/package-pack.mk#L461-L537) 同时存在 opkg 和 apk 打包分支，apk 也处理自定义安装、删除脚本和 conffiles。
-- 当前 `conffiles` 声明方向正确，没有发现自定义 postinst 强制覆盖 `/etc/config/ips-choose` 的代码。
+- 当前 `conffiles` 声明方向正确，没有发现自定义 postinst 强制覆盖 `/etc/config/isp-choose` 的代码。
 - 用户修改过的配置在卸载时可能受包管理器保护而保留。正常卸载不应直接强删用户配置。如果产品要求彻底清除，应把清除配置明确设计为独立操作。
 - 当前没有实际构建产物，因此不能给出两个格式均已打包通过的结论。
 

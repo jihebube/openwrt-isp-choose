@@ -1,4 +1,4 @@
-# ips-choose — 设备选线
+# isp-choose — 设备选线
 
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 ![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12%2B-00B5E2.svg)
@@ -29,7 +29,7 @@
 | 分流维度 | 语义 | 负责插件 |
 | --- | --- | --- |
 | 目的网段 | 访问哪里就选哪条线，例如访问电信 CDN 走电信 | `openwrt-isp-split` |
-| 来源设备 | 哪台设备发起连接就按绑定选线，例如电视盒子走联通 | `ips-choose` |
+| 来源设备 | 哪台设备发起连接就按绑定选线，例如电视盒子走联通 | `isp-choose` |
 
 两个插件可以同时使用：访问同一个电信 CDN 时，钉在联通的电视盒子走联通，未钉线设备按目的网段走电信。
 `mwan3` 已标记为旁路的流量仍然旁路，不受钉线覆盖。
@@ -41,7 +41,7 @@
 | ✅ 按 MAC 钉线 | 独立绑定源 MAC，局域网设备通过 DHCP 换 IP 后规则不失效 |
 | ✅ 三源设备清单 | 合并静态租约、动态租约和 ARP 邻居表，纯静态 IP 设备（如 NAS）不遗漏 |
 | ✅ 统一搜索与备注 | 单搜索框筛选备注名、设备名、IP、MAC；备注就地编辑，不改写 DHCP 配置 |
-| ✅ 零侵入配置 | 只读 `mwan3` 和 `dhcp`，所有数据仅保存在 `/etc/config/ips-choose` |
+| ✅ 零侵入配置 | 只读 `mwan3` 和 `dhcp`，所有数据仅保存在 `/etc/config/isp-choose` |
 | ✅ 原子规则更新 | 独立 nftables 表，每次生成整表经 `nft -c` 预检后再原子替换 |
 
 ## 📋 前置条件
@@ -69,35 +69,35 @@ ip -4 rule show | grep fwmark
 
 ### 方式一：用 apk 安装本地包
 
-将打包产物上传到路由器的 `/tmp/` 目录后执行（`ips-choose_0.1.0-r1.apk` 为包名占位符，请替换为实际文件名）：
+将打包产物上传到路由器的 `/tmp/` 目录后执行（`isp-choose_0.1.0-r1.apk` 为包名占位符，请替换为实际文件名）：
 
 ```sh
-apk add --allow-untrusted '/tmp/ips-choose_0.1.0-r1.apk'
+apk add --allow-untrusted '/tmp/isp-choose_0.1.0-r1.apk'
 ```
 
-安装脚本会自动启用并启动 `/etc/init.d/ips-choose`，清理 LuCI 缓存并重载 `rpcd`。
+安装脚本会自动启用并启动 `/etc/init.d/isp-choose`，清理 LuCI 缓存并重载 `rpcd`。
 
 ### 方式二：从源码手动安装
 
-将仓库中的 `root/` 和 `htdocs/` 上传到路由器同一目录，进入该目录后执行下方命令（若已有 `/etc/config/ips-choose` 会自动保留）。
+将仓库中的 `root/` 和 `htdocs/` 上传到路由器同一目录，进入该目录后执行下方命令（若已有 `/etc/config/isp-choose` 会自动保留）。
 
 <details>
 <summary>展开手动安装命令</summary>
 
 ```sh
 apk add luci-base rpcd mwan3
-mkdir -p /usr/lib/ips-choose /usr/libexec/rpcd /usr/share/luci/menu.d \
-  /usr/share/rpcd/acl.d /www/luci-static/resources/view/ips-choose
-[ -f /etc/config/ips-choose ] || cp root/etc/config/ips-choose /etc/config/ips-choose
-cp root/etc/init.d/ips-choose /etc/init.d/
-cp root/usr/lib/ips-choose/apply.sh /usr/lib/ips-choose/
-cp root/usr/libexec/rpcd/luci.ips-choose /usr/libexec/rpcd/
-cp root/usr/share/luci/menu.d/ips-choose.json /usr/share/luci/menu.d/
-cp root/usr/share/rpcd/acl.d/ips-choose.json /usr/share/rpcd/acl.d/
-cp htdocs/luci-static/resources/view/ips-choose/devices.js /www/luci-static/resources/view/ips-choose/
-chmod 755 /etc/init.d/ips-choose /usr/lib/ips-choose/apply.sh /usr/libexec/rpcd/luci.ips-choose
-/etc/init.d/ips-choose enable
-/etc/init.d/ips-choose start
+mkdir -p /usr/lib/isp-choose /usr/libexec/rpcd /usr/share/luci/menu.d \
+  /usr/share/rpcd/acl.d /www/luci-static/resources/view/isp-choose
+[ -f /etc/config/isp-choose ] || cp root/etc/config/isp-choose /etc/config/isp-choose
+cp root/etc/init.d/isp-choose /etc/init.d/
+cp root/usr/lib/isp-choose/apply.sh /usr/lib/isp-choose/
+cp root/usr/libexec/rpcd/luci.isp-choose /usr/libexec/rpcd/
+cp root/usr/share/luci/menu.d/isp-choose.json /usr/share/luci/menu.d/
+cp root/usr/share/rpcd/acl.d/isp-choose.json /usr/share/rpcd/acl.d/
+cp htdocs/luci-static/resources/view/isp-choose/devices.js /www/luci-static/resources/view/isp-choose/
+chmod 755 /etc/init.d/isp-choose /usr/lib/isp-choose/apply.sh /usr/libexec/rpcd/luci.isp-choose
+/etc/init.d/isp-choose enable
+/etc/init.d/isp-choose start
 rm -f /tmp/luci-indexcache.*
 rm -rf /tmp/luci-modulecache/
 /etc/init.d/rpcd reload
@@ -138,7 +138,7 @@ rm -rf /tmp/luci-modulecache/
 
 ## 🧠 工作原理
 
-插件维护一张独立 nftables 表 `table inet ips-choose`，在 `prerouting` 优先级 `-148`（紧接 `mwan3` 的 `-149` 之后）按源 MAC 覆写线路 mark，复用 `mwan3` 已有的 `ip rule` 与路由表完成选路。
+插件维护一张独立 nftables 表 `table inet isp-choose`，在 `prerouting` 优先级 `-148`（紧接 `mwan3` 的 `-149` 之后）按源 MAC 覆写线路 mark，复用 `mwan3` 已有的 `ip rule` 与路由表完成选路。
 
 <details>
 <summary>展开链首放行规则、nftables 示例与原子更新机制</summary>
@@ -154,10 +154,10 @@ rm -rf /tmp/luci-modulecache/
 
 ### 生成的 nftables 规则示例
 
-以下以 LAN 接口 `br-lan`、掩码 `0x3f00`、线路标记 `0x100` 为例（规则由 `/usr/lib/ips-choose/apply.sh` 自动生成）：
+以下以 LAN 接口 `br-lan`、掩码 `0x3f00`、线路标记 `0x100` 为例（规则由 `/usr/lib/isp-choose/apply.sh` 自动生成）：
 
 ```nft
-table inet ips-choose {
+table inet isp-choose {
     chain pin_lan {
         type filter hook prerouting priority -148; policy accept;
 
@@ -175,7 +175,7 @@ table inet ips-choose {
 
 ### 配置存储与原子提交
 
-- 所有绑定与备注写入 `/etc/config/ips-choose`，绝不写入 `mwan3` 或 `dhcp` 配置。
+- 所有绑定与备注写入 `/etc/config/isp-choose`，绝不写入 `mwan3` 或 `dhcp` 配置。
 - 更新规则时先生成完整表文件，经 `nft -c` 预检通过后，再用 `nft -f` 一次原子替换整张表。
 
 </details>
@@ -213,7 +213,7 @@ table inet ips-choose {
 若解除后恢复，检查 `mwan3` 是否已将光猫网段标为旁路，并运行以下命令确认旁路判断位于 MAC 规则之前：
 
 ```sh
-nft list table inet ips-choose
+nft list table inet isp-choose
 ```
 
 </details>
@@ -221,7 +221,7 @@ nft list table inet ips-choose
 <details>
 <summary>路由器重启后，绑定和备注还在吗？</summary>
 
-在。配置持久化在 `/etc/config/ips-choose`，启用开机自启后，`/etc/init.d/ips-choose` 会在 `mwan3` 就绪后自动重建规则。
+在。配置持久化在 `/etc/config/isp-choose`，启用开机自启后，`/etc/init.d/isp-choose` 会在 `mwan3` 就绪后自动重建规则。
 
 </details>
 

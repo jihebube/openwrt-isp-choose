@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# ips-choose service.
+# isp-choose service.
 # START after mwan3 so that its rules and ip rules are in place.
 # STOP before mwan3 so that our table is removed first.
 
@@ -7,13 +7,13 @@ START=99
 STOP=10
 
 start() {
-	/usr/lib/ips-choose/apply.sh apply
+	/usr/lib/isp-choose/apply.sh apply
 }
 
 reload() {
-	/usr/lib/ips-choose/apply.sh apply
+	/usr/lib/isp-choose/apply.sh apply
 }
 
 stop() {
-	/usr/lib/ips-choose/apply.sh clear
+	/usr/lib/isp-choose/apply.sh clear
 }

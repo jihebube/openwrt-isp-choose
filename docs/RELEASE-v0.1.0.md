@@ -1,4 +1,4 @@
-## ips-choose v0.1.0 — 设备选线首发
+## isp-choose v0.1.0 — 设备选线首发
 
 在 LuCI 里给某台局域网设备（按 MAC 地址）钉一条 WAN 线路：一张设备清单 + 一个下拉框，选完即生效。
 
@@ -18,7 +18,7 @@ mwan3 双线（电信 + 联通）环境下，「按目的网段分流」由 [ope
 ### 工作原理
 
 ```
-table inet ips-choose {
+table inet isp-choose {
     chain pin_lan {
         type filter hook prerouting priority -148; policy accept;   # mwan3 (mangle+1) 之后
         iifname != "br-lan" return
@@ -38,7 +38,7 @@ table inet ips-choose {
 OpenWrt 25.12+（apk），依赖 `luci-base`、`rpcd`、`mwan3`。
 
 ```sh
-apk add --allow-untrusted ./ips-choose_0.1.0.apk
+apk add --allow-untrusted ./isp-choose_0.1.0.apk
 ```
 
 详见 README。

@@ -1,10 +1,10 @@
-# ips-choose 发布前修复记录
+# isp-choose 发布前修复记录
 
 运行 `sh tests/selftest.sh >SELFTEST-OUTPUT.txt 2>&1`，原有 41 条和新增 11 条全部通过。下表的断言行号均指 `tests/selftest.sh`。
 
-- 视图为 `htdocs/luci-static/resources/view/ips-choose/devices.js`
-- 规则脚本为 `root/usr/lib/ips-choose/apply.sh`
-- RPC 为 `root/usr/libexec/rpcd/luci.ips-choose`
+- 视图为 `htdocs/luci-static/resources/view/isp-choose/devices.js`
+- 规则脚本为 `root/usr/lib/isp-choose/apply.sh`
+- RPC 为 `root/usr/libexec/rpcd/luci.isp-choose`
 
 | 项目与问题 | 改法与源码行号 | 回归断言 |
 |---|---|---|
@@ -12,7 +12,7 @@
 | 2. 读取失败或绑定缺 MAC 时可能覆盖有效规则 | 规则脚本 133–137 单独检查 uci show 的状态，156–164 让空 MAC 进入原有校验并报错 | 563–578、587–598 模拟读取失败、缺 MAC 和合法零设备，检查缓存和模拟加载结果 |
 | 3. 加载成功后缓存移动失败触发 UCI 回滚 | 规则脚本 227–236 在加载后仅告警并清理临时文件，RPC 512–514 将捕获的警告转发到标准错误 | 600–625 模拟 mv 失败，检查退出码、警告、临时文件、已加载规则和 RPC 提交结果 |
 | 4. 取消钉线时删除失败仍报成功 | RPC 399、437–438、472–500 仅删除已有选项，删除备注、线路或空节失败时回滚并返回 uci_failed | 579–586 让线路删除失败，验证 RPC 报错、原绑定保留且未加载规则 |
-| 5. 清表失败被忽略 | 规则脚本 196–207、212–215 在删除失败后查询表清单，仅确认表不存在时允许继续。Makefile 61–75 让卸载脚本传递错误。现有 root/etc/init.d/ips-choose 17–19 已直接返回 clear 状态，无需修改 | 627–650 覆盖表不存在、表仍在、停用清理失败和缓存保留。原 12b 静态检查卸载顺序 |
+| 5. 清表失败被忽略 | 规则脚本 196–207、212–215 在删除失败后查询表清单，仅确认表不存在时允许继续。Makefile 61–75 让卸载脚本传递错误。现有 root/etc/init.d/isp-choose 17–19 已直接返回 clear 状态，无需修改 | 627–650 覆盖表不存在、表仍在、停用清理失败和缓存保留。原 12b 静态检查卸载顺序 |
 | 6. 停用时误报立即生效 | 规则脚本 212–215 清理成功后输出 disabled，RPC 525–530 在提交后返回 applied=0 和停用提示，视图 195–200 分支显示通知 | 651–659 检查持久化、未加载规则、返回值、完整文案和前端条件 |
 | 7. install_lib 无法保证最终安装位置 | Makefile 9–47、77 使用标准 package.mk 和显式安装配方，逐文件安装。apply.sh 经 INSTALL_DATA 安装后恢复 0755，创建两个相对链接并声明 conffiles | 661–685 在临时目录用宿主机宏执行安装配方，检查可执行权限、配置声明、链接目标和视图内容 |
 

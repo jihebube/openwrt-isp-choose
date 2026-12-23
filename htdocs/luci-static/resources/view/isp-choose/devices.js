@@ -4,18 +4,18 @@
 'require ui';
 
 var callList = rpc.declare({
-	object: 'luci.ips-choose',
+	object: 'luci.isp-choose',
 	method: 'list'
 });
 
 var callSetLine = rpc.declare({
-	object: 'luci.ips-choose',
+	object: 'luci.isp-choose',
 	method: 'set_line',
 	params: [ 'mac', 'line', 'expect', 'note_opt' ]
 });
 
 var callSetNote = rpc.declare({
-	object: 'luci.ips-choose',
+	object: 'luci.isp-choose',
 	method: 'set_note',
 	params: [ 'mac', 'note' ]
 });
@@ -49,7 +49,7 @@ return view.extend({
 		var tbody = E('tbody');
 		var search = E('input', {
 			type: 'text',
-			'class': 'cbi-input-text ips-choose-search',
+			'class': 'cbi-input-text isp-choose-search',
 			placeholder: _('搜索备注名 / 设备名 / IP / MAC')
 		});
 
@@ -106,7 +106,7 @@ return view.extend({
 			while (td.firstChild)
 				td.removeChild(td.firstChild);
 			var span = E('span', {
-				'class': 'ips-choose-note',
+				'class': 'isp-choose-note',
 				title: _('点击编辑备注名')
 			}, [ String(d.note || '—') ]);
 			span.addEventListener('click', function() {
@@ -230,7 +230,7 @@ return view.extend({
 			var td = E('td', {}, [ String(d.mac || '—') ]);
 			if (d.rand_mac) {
 				td.appendChild(E('span', {
-					'class': 'ips-choose-badge',
+					'class': 'isp-choose-badge',
 					title: _('手机开启私有/随机地址后，换 MAC 会导致选线失效')
 				}, _('随机MAC')));
 			}
@@ -250,12 +250,12 @@ return view.extend({
 		}
 
 		function onlineCell(d) {
-			return E('td', { 'class': d.online ? 'ips-choose-online' : 'ips-choose-offline-text' },
+			return E('td', { 'class': d.online ? 'isp-choose-online' : 'isp-choose-offline-text' },
 				[ String(d.online ? _('在线') : _('离线')) ]);
 		}
 
 		function renderRow(d) {
-			var tr = E('tr', { 'class': d.online ? '' : 'ips-choose-offline' });
+			var tr = E('tr', { 'class': d.online ? '' : 'isp-choose-offline' });
 			tr.appendChild(noteCell(d));
 			tr.appendChild(E('td', {}, [ String(d.hostname || '—') ]));
 			tr.appendChild(ipCell(d));
@@ -271,7 +271,7 @@ return view.extend({
 			var list = sortedDevices();
 			if (!list.length) {
 				tbody.appendChild(E('tr', {}, [
-					E('td', { colspan: 6, 'class': 'ips-choose-empty' }, _('没有匹配的设备'))
+					E('td', { colspan: 6, 'class': 'isp-choose-empty' }, _('没有匹配的设备'))
 				]));
 				return;
 			}
@@ -306,21 +306,21 @@ return view.extend({
 
 		return E('div', { 'class': 'cbi-map' }, [
 			E('style', { type: 'text/css' }, [
-				'.ips-choose-table{width:100%;border-collapse:collapse}',
-				'.ips-choose-table th,.ips-choose-table td{padding:.4em .5em;text-align:left;vertical-align:middle}',
-				'.ips-choose-note{cursor:pointer;border-bottom:1px dashed #999}',
-				'.ips-choose-badge{display:inline-block;margin-left:.4em;padding:0 .35em;border-radius:3px;',
+				'.isp-choose-table{width:100%;border-collapse:collapse}',
+				'.isp-choose-table th,.isp-choose-table td{padding:.4em .5em;text-align:left;vertical-align:middle}',
+				'.isp-choose-note{cursor:pointer;border-bottom:1px dashed #999}',
+				'.isp-choose-badge{display:inline-block;margin-left:.4em;padding:0 .35em;border-radius:3px;',
 				'background:#f0ad4e;color:#111;font-size:85%;cursor:help}',
-				'.ips-choose-offline{opacity:.5}',
-				'.ips-choose-empty{text-align:center;color:#777;padding:1.2em}',
-				'.ips-choose-search{margin-bottom:1em;width:100%;max-width:32em}'
+				'.isp-choose-offline{opacity:.5}',
+				'.isp-choose-empty{text-align:center;color:#777;padding:1.2em}',
+				'.isp-choose-search{margin-bottom:1em;width:100%;max-width:32em}'
 			].join('')),
 			E('h2', {}, _('设备选线')),
 			E('div', { 'class': 'cbi-map-descr' },
 				_('按 MAC 为局域网设备固定 WAN 线路。仅处理 IPv4；新连接立即生效，已有长连接重连后切换。')),
 			E('div', { 'class': 'cbi-section' }, [
 				search,
-				E('table', { 'class': 'table ips-choose-table' }, [
+				E('table', { 'class': 'table isp-choose-table' }, [
 					E('thead', {}, [
 						E('tr', { 'class': 'tr table-head' }, [
 							E('th', {}, _('备注名')),

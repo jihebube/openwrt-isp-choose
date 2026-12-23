@@ -1,21 +1,21 @@
 #!/bin/sh
-# luci.ips-choose rpcd backend.
+# luci.isp-choose rpcd backend.
 #
 # Three RPC methods:
 #   list      -> lines + merged device table
-#   set_line  -> validate, stage ips-choose UCI, apply nft, commit (rollback on error)
+#   set_line  -> validate, stage isp-choose UCI, apply nft, commit (rollback on error)
 #   set_note  -> update only the note; never touches nft
 #
-# Only /etc/config/ips-choose is written.  mwan3 and dhcp are read-only.
+# Only /etc/config/isp-choose is written.  mwan3 and dhcp are read-only.
 
 JSHN_SH=${JSHN_SH:-/usr/share/libubox/jshn.sh}
 . "$JSHN_SH"
 
 UCI=${UCI:-uci}
 IP=${IP:-ip}
-APPLY=${ISPCHOOSE_APPLY:-/usr/lib/ips-choose/apply.sh}
+APPLY=${ISPCHOOSE_APPLY:-/usr/lib/isp-choose/apply.sh}
 LEASES=${ISPCHOOSE_LEASES:-/tmp/dhcp.leases}
-LOCK_FILE=${ISPCHOOSE_LOCK:-/var/lock/ips-choose.lock}
+LOCK_FILE=${ISPCHOOSE_LOCK:-/var/lock/isp-choose.lock}
 export UCI IP APPLY NFT ISPCHOOSE_NFT_FILE ISPCHOOSE_LOCK 2>/dev/null || :
 
 TAB=$(printf '\t')
@@ -47,7 +47,7 @@ emit_error() {
 
 get_lan_dev() {
 	local d
-	d=$($UCI -q get ips-choose.globals.lan_dev 2>/dev/null)
+	d=$($UCI -q get isp-choose.globals.lan_dev 2>/dev/null)
 	[ -n "$d" ] || d=$($UCI -q get network.lan.device 2>/dev/null)
 	[ -n "$d" ] || d=$($UCI -q get network.lan.ifname 2>/dev/null)
 	[ -n "$d" ] || d=br-lan
@@ -171,13 +171,13 @@ collect_neigh() {
 	' >> "$TMPROOT/records"
 }
 
-collect_ips_choose() {
+collect_isp_choose() {
 	local secs sec mac note line
-	secs=$($UCI show ips-choose 2>/dev/null | sed -n 's/^ips-choose\.\([^.=]*\)=device$/\1/p')
+	secs=$($UCI show isp-choose 2>/dev/null | sed -n 's/^isp-choose\.\([^.=]*\)=device$/\1/p')
 	for sec in $secs; do
-		mac=$($UCI -q get "ips-choose.$sec.mac" 2>/dev/null)
-		note=$($UCI -q get "ips-choose.$sec.note" 2>/dev/null)
-		line=$($UCI -q get "ips-choose.$sec.line" 2>/dev/null)
+		mac=$($UCI -q get "isp-choose.$sec.mac" 2>/dev/null)
+		note=$($UCI -q get "isp-choose.$sec.note" 2>/dev/null)
+		line=$($UCI -q get "isp-choose.$sec.line" 2>/dev/null)
 		[ "$line" = "none" ] && line=
 		[ -n "$mac" ] || continue
 		mac=$(lower "$mac")
@@ -299,7 +299,7 @@ do_list() {
 
 	lines=$("$APPLY" detect 2>/dev/null)
 
-	TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/ips-choose.XXXXXX") || {
+	TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/isp-choose.XXXXXX") || {
 		emit_error "internal" "cannot create temporary directory"
 		return
 	}
@@ -307,7 +307,7 @@ do_list() {
 	collect_static
 	collect_leases
 	collect_neigh "$lan"
-	collect_ips_choose
+	collect_isp_choose
 	merge_records
 
 	json_init
@@ -412,10 +412,10 @@ set_line() {
 	[ "$line" = "none" ] && line=
 	[ "$expect" = "none" ] && expect=
 	target=$line
-	if ! acquire_lock; then emit_error "busy" "another ips-choose operation is in progress"; return; fi
+	if ! acquire_lock; then emit_error "busy" "another isp-choose operation is in progress"; return; fi
 
 	sec="d_$(printf '%s' "$mac" | tr -d ':')"
-	old=$($UCI -q get "ips-choose.$sec.line" 2>/dev/null)
+	old=$($UCI -q get "isp-choose.$sec.line" 2>/dev/null)
 	[ "$old" = "none" ] && old=
 	if [ "$old" != "$expect" ]; then
 		emit_error "conflict" "line changed from '$expect' to '$old'; list refreshed"
@@ -434,7 +434,7 @@ set_line() {
 		fi
 	fi
 
-	oldnote=$($UCI -q get "ips-choose.$sec.note" 2>/dev/null)
+	oldnote=$($UCI -q get "isp-choose.$sec.note" 2>/dev/null)
 	newnote=$oldnote
 	if [ "$have_note" = "1" ]; then
 		if ! validate_note "$note_opt"; then
@@ -453,48 +453,48 @@ set_line() {
 		return
 	fi
 
-	$UCI set "ips-choose.$sec=device" 2>/dev/null || {
-		$UCI revert ips-choose 2>/dev/null
-		emit_error "uci_failed" "cannot create ips-choose section"
+	$UCI set "isp-choose.$sec=device" 2>/dev/null || {
+		$UCI revert isp-choose 2>/dev/null
+		emit_error "uci_failed" "cannot create isp-choose section"
 		return
 	}
-	$UCI set "ips-choose.$sec.mac=$mac" 2>/dev/null || {
-		$UCI revert ips-choose 2>/dev/null
+	$UCI set "isp-choose.$sec.mac=$mac" 2>/dev/null || {
+		$UCI revert isp-choose 2>/dev/null
 		emit_error "uci_failed" "cannot set MAC"
 		return
 	}
 	if [ -n "$newnote" ]; then
-		$UCI set "ips-choose.$sec.note=$newnote" 2>/dev/null || {
-			$UCI revert ips-choose 2>/dev/null
+		$UCI set "isp-choose.$sec.note=$newnote" 2>/dev/null || {
+			$UCI revert isp-choose 2>/dev/null
 			emit_error "uci_failed" "cannot set note"
 			return
 		}
 	elif [ -n "$oldnote" ]; then
-		$UCI -q delete "ips-choose.$sec.note" 2>/dev/null || {
-			$UCI revert ips-choose 2>/dev/null
-			emit_error "uci_failed" "cannot delete ips-choose.$sec.note"
+		$UCI -q delete "isp-choose.$sec.note" 2>/dev/null || {
+			$UCI revert isp-choose 2>/dev/null
+			emit_error "uci_failed" "cannot delete isp-choose.$sec.note"
 			return
 		}
 	fi
 	if [ -n "$target" ]; then
-		$UCI set "ips-choose.$sec.line=$target" 2>/dev/null || {
-			$UCI revert ips-choose 2>/dev/null
+		$UCI set "isp-choose.$sec.line=$target" 2>/dev/null || {
+			$UCI revert isp-choose 2>/dev/null
 			emit_error "uci_failed" "cannot set line"
 			return
 		}
 	elif [ -n "$old" ]; then
-		$UCI -q delete "ips-choose.$sec.line" 2>/dev/null || {
-			$UCI revert ips-choose 2>/dev/null
-			emit_error "uci_failed" "cannot delete ips-choose.$sec.line"
+		$UCI -q delete "isp-choose.$sec.line" 2>/dev/null || {
+			$UCI revert isp-choose 2>/dev/null
+			emit_error "uci_failed" "cannot delete isp-choose.$sec.line"
 			return
 		}
 	fi
-	note_now=$($UCI -q get "ips-choose.$sec.note" 2>/dev/null)
-	line_now=$($UCI -q get "ips-choose.$sec.line" 2>/dev/null)
+	note_now=$($UCI -q get "isp-choose.$sec.note" 2>/dev/null)
+	line_now=$($UCI -q get "isp-choose.$sec.line" 2>/dev/null)
 	if [ -z "$note_now" ] && [ -z "$line_now" ]; then
-		$UCI -q delete "ips-choose.$sec" 2>/dev/null || {
-			$UCI revert ips-choose 2>/dev/null
-			emit_error "uci_failed" "cannot delete ips-choose.$sec"
+		$UCI -q delete "isp-choose.$sec" 2>/dev/null || {
+			$UCI revert isp-choose 2>/dev/null
+			emit_error "uci_failed" "cannot delete isp-choose.$sec"
 			return
 		}
 	fi
@@ -502,7 +502,7 @@ set_line() {
 	out=$(ISPCHOOSE_LOCKED=1 "$APPLY" apply 2>&1)
 	rc=$?
 	if [ "$rc" -ne 0 ]; then
-		$UCI revert ips-choose 2>/dev/null
+		$UCI revert isp-choose 2>/dev/null
 		case "$out" in
 			*"detect"*|*"no usable"*) emit_error "detect_failed" "$out" ;;
 			*) emit_error "apply_failed" "$out" ;;
@@ -510,12 +510,12 @@ set_line() {
 		return
 	fi
 	case "$out" in
-		*"ips-choose: warn:"*) printf '%s\n' "$out" >&2 ;;
+		*"isp-choose: warn:"*) printf '%s\n' "$out" >&2 ;;
 	esac
-	if ! $UCI commit ips-choose 2>/dev/null; then
-		$UCI revert ips-choose 2>/dev/null
+	if ! $UCI commit isp-choose 2>/dev/null; then
+		$UCI revert isp-choose 2>/dev/null
 		ISPCHOOSE_LOCKED=1 "$APPLY" apply >/dev/null 2>&1
-		emit_error "commit_failed" "failed to commit ips-choose configuration"
+		emit_error "commit_failed" "failed to commit isp-choose configuration"
 		return
 	fi
 
@@ -544,34 +544,34 @@ set_note() {
 		emit_error "bad_note" "note is too long or contains control characters"
 		return
 	fi
-	if ! acquire_lock; then emit_error "busy" "another ips-choose operation is in progress"; return; fi
+	if ! acquire_lock; then emit_error "busy" "another isp-choose operation is in progress"; return; fi
 	sec="d_$(printf '%s' "$mac" | tr -d ':')"
-	$UCI set "ips-choose.$sec=device" 2>/dev/null || {
-		$UCI revert ips-choose 2>/dev/null
-		emit_error "uci_failed" "cannot create ips-choose section"
+	$UCI set "isp-choose.$sec=device" 2>/dev/null || {
+		$UCI revert isp-choose 2>/dev/null
+		emit_error "uci_failed" "cannot create isp-choose section"
 		return
 	}
-	$UCI set "ips-choose.$sec.mac=$mac" 2>/dev/null || {
-		$UCI revert ips-choose 2>/dev/null
+	$UCI set "isp-choose.$sec.mac=$mac" 2>/dev/null || {
+		$UCI revert isp-choose 2>/dev/null
 		emit_error "uci_failed" "cannot set MAC"
 		return
 	}
 	if [ -n "$note" ]; then
-		$UCI set "ips-choose.$sec.note=$note" 2>/dev/null || {
-			$UCI revert ips-choose 2>/dev/null
+		$UCI set "isp-choose.$sec.note=$note" 2>/dev/null || {
+			$UCI revert isp-choose 2>/dev/null
 			emit_error "uci_failed" "cannot set note"
 			return
 		}
 	else
-		$UCI -q delete "ips-choose.$sec.note" 2>/dev/null
+		$UCI -q delete "isp-choose.$sec.note" 2>/dev/null
 	fi
-	line=$($UCI -q get "ips-choose.$sec.line" 2>/dev/null)
+	line=$($UCI -q get "isp-choose.$sec.line" 2>/dev/null)
 	if [ -z "$note" ] && [ -z "$line" ]; then
-		$UCI -q delete "ips-choose.$sec" 2>/dev/null
+		$UCI -q delete "isp-choose.$sec" 2>/dev/null
 	fi
-	if ! $UCI commit ips-choose 2>/dev/null; then
-		$UCI revert ips-choose 2>/dev/null
-		emit_error "uci_failed" "failed to commit ips-choose configuration"
+	if ! $UCI commit isp-choose 2>/dev/null; then
+		$UCI revert isp-choose 2>/dev/null
+		emit_error "uci_failed" "failed to commit isp-choose configuration"
 		return
 	fi
 	json_init

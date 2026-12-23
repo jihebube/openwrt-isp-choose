@@ -1,6 +1,6 @@
-ips-choose selftest
-root=/vol1/1000/ssd/ai/dsh-test/ips-choose
-tmp=/vol1/1000/ssd/ai/dsh-test/ips-choose/tests/tmp/selftest.4
+isp-choose selftest
+root=/vol1/1000/ssd/ai/dsh-test/isp-choose
+tmp=/vol1/1000/ssd/ai/dsh-test/isp-choose/tests/tmp/selftest.4
 nft=mnl.c:60: Unable to initialize Netlink socket: Operation not permitted
 busybox=BusyBox v1.35.0 (Debian 1:1.35.0-4+b5) multi-call binary.
 
@@ -76,15 +76,15 @@ wan|0x100|1|pppoe-wan1
 all-lines-missing apply exit=1
 --- apply stdout ---
 --- apply stderr ---
-ips-choose: detect_lines failed: no usable WAN line (ip rule/route/network device)
+isp-choose: detect_lines failed: no usable WAN line (ip rule/route/network device)
 [PASS] all lines missing: apply fails and writes no nft file
 
 ===== 10. nft generator: 3 bindings, both marks and MMX_DEFAULT bypass =====
 generate exit=0
 --- generated ruleset ---
-table inet ips-choose
-flush table inet ips-choose
-table inet ips-choose {
+table inet isp-choose
+flush table inet isp-choose
+table inet isp-choose {
     chain pin_lan {
         type filter hook prerouting priority -148; policy accept;
 
@@ -113,7 +113,7 @@ backend call set_line exit=0
 ok: set_line applied
 [PASS] set_line success
 persisted 0b line=wan
-[PASS] set_line persisted to ips-choose UCI
+[PASS] set_line persisted to isp-choose UCI
 [PASS] set_line generated nft for MAC
 [PASS] mwan3/dhcp UCI untouched
 backend call set_line exit=0
@@ -125,26 +125,26 @@ backend call set_line exit=0
 after unpin 0b line=[]
 [PASS] unpin removes line option
 backend call set_line exit=0
-{"ok":0,"err":"apply_failed","msg":"[ENV] Netlink socket blocked before parser; mock table structure check only\nips-choose: nft -f failed; old table (if any) left untouched"}
+{"ok":0,"err":"apply_failed","msg":"[ENV] Netlink socket blocked before parser; mock table structure check only\nisp-choose: nft -f failed; old table (if any) left untouched"}
 ok: apply failure surfaced
 after failed apply 0c line=[]
 [PASS] failed apply rolls back UCI
 
 ===== 12. syntax and JSON file checks =====
-[PASS] sh -n root/usr/libexec/rpcd/luci.ips-choose
-[PASS] sh -n root/usr/lib/ips-choose/apply.sh
-[PASS] sh -n root/etc/init.d/ips-choose
+[PASS] sh -n root/usr/libexec/rpcd/luci.isp-choose
+[PASS] sh -n root/usr/lib/isp-choose/apply.sh
+[PASS] sh -n root/etc/init.d/isp-choose
 [PASS] sh -n tests/mock/uci
 [PASS] sh -n tests/mock/ip
 [PASS] sh -n tests/mock/nft
 [PASS] sh -n tests/lib/jshn
 [PASS] sh -n tests/lib/jshn.sh
 [PASS] sh -n tests/selftest.sh
-[PASS] JSON root/usr/share/luci/menu.d/ips-choose.json
-[PASS] JSON root/usr/share/rpcd/acl.d/ips-choose.json
+[PASS] JSON root/usr/share/luci/menu.d/isp-choose.json
+[PASS] JSON root/usr/share/rpcd/acl.d/isp-choose.json
 
 ===== 12b. packaging: rc.d symlinks in install, prerm clears before deleting =====
-ok: Makefile installs ../init.d/ips-choose as S99ips-choose and K10ips-choose
+ok: Makefile installs ../init.d/isp-choose as S99isp-choose and K10isp-choose
 [PASS] Makefile rc.d enable/disable symlinks
 prerm: apply.sh clear at line 65, nft delete at line 69
 [PASS] prerm clears nft table before deleting it
@@ -157,23 +157,23 @@ ok: handleSaveApply/handleSave/handleReset are null; querySelector('.cbi-page-ac
 [PASS] dynamic LuCI text has no direct string arguments
 [PASS] uci show failure prevents loading and caching
 backend call set_line exit=0
-{"ok":0,"err":"uci_failed","msg":"cannot delete ips-choose.d_02000000000a.line"}
+{"ok":0,"err":"uci_failed","msg":"cannot delete isp-choose.d_02000000000a.line"}
 [PASS] unpin delete failure returns RPC error and preserves binding
-ips-choose: invalid MAC in d_02000000000a: 
+isp-choose: invalid MAC in d_02000000000a: 
 [PASS] line without MAC rejected
 [ENV] Netlink socket blocked before parser; mock table structure check only
 [PASS] zero devices loads an empty table
 [ENV] Netlink socket blocked before parser; mock table structure check only
-ips-choose: warn: rules loaded but cannot update cache /vol1/1000/ssd/ai/dsh-test/ips-choose/tests/tmp/selftest.4/ips-choose.nft
+isp-choose: warn: rules loaded but cannot update cache /vol1/1000/ssd/ai/dsh-test/isp-choose/tests/tmp/selftest.4/isp-choose.nft
 [PASS] cache rename failure after load warns, cleans up and succeeds
 backend call set_line exit=0
 --- backend stderr ---
 [ENV] Netlink socket blocked before parser; mock table structure check only
-ips-choose: warn: rules loaded but cannot update cache /vol1/1000/ssd/ai/dsh-test/ips-choose/tests/tmp/selftest.4/ips-choose.nft
+isp-choose: warn: rules loaded but cannot update cache /vol1/1000/ssd/ai/dsh-test/isp-choose/tests/tmp/selftest.4/isp-choose.nft
 [PASS] cache failure preserves RPC success and committed line
 [PASS] confirmed absent table clears successfully
-ips-choose: cannot delete table inet ips-choose: mock delete failed
-ips-choose: cannot delete table inet ips-choose: mock delete failed
+isp-choose: cannot delete table inet isp-choose: mock delete failed
+isp-choose: cannot delete table inet isp-choose: mock delete failed
 [PASS] clear and disabled apply propagate delete failure
 backend call set_line exit=0
 {"ok":1,"line":"wan","applied":0,"msg":"已保存，插件当前处于停用状态，启用后生效"}

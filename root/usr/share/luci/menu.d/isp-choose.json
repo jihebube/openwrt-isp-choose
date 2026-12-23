@@ -1,13 +1,13 @@
 {
-	"admin/network/ips-choose": {
+	"admin/network/isp-choose": {
 		"title": "设备选线",
 		"order": 30,
 		"action": {
 			"type": "view",
-			"path": "ips-choose/devices"
+			"path": "isp-choose/devices"
 		},
 		"depends": {
-			"acl": [ "ips-choose" ]
+			"acl": [ "isp-choose" ]
 		}
 	}
 }

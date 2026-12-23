@@ -1,14 +1,14 @@
 {
-	"ips-choose": {
+	"isp-choose": {
 		"description": "Device WAN line pinning",
 		"read": {
 			"ubus": {
-				"luci.ips-choose": [ "list" ]
+				"luci.isp-choose": [ "list" ]
 			}
 		},
 		"write": {
 			"ubus": {
-				"luci.ips-choose": [ "set_line", "set_note" ]
+				"luci.isp-choose": [ "set_line", "set_note" ]
 			}
 		}
 	}

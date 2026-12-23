@@ -15,8 +15,8 @@ if [ "${1:-}" = "-c" ] && [ "${2:-}" = "-f" ]; then
 	fi
 	if grep -q 'Unable to initialize Netlink socket: Operation not permitted' "${TMPDIR:-/tmp}/nft-check.err"; then
 		echo '[ENV] Netlink socket blocked before parser; mock table structure check only' >&2
-		awk 'NR==1 && $0=="table inet ips-choose" { table=1 }
-		     NR==2 && $0=="flush table inet ips-choose" { flush=1 }
+		awk 'NR==1 && $0=="table inet isp-choose" { table=1 }
+		     NR==2 && $0=="flush table inet isp-choose" { flush=1 }
 		     /chain pin_lan [{]/ { chain=1 }
 		     /[{]$/ { depth++ }
 		     /[}]$/ { depth-- }
