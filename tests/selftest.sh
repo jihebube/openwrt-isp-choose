@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # isp-choose build-host self test.
 # This test never touches the production router or the host network stack.
 

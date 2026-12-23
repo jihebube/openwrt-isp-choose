@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # isp-choose nft compiler / applier.
 #
 # Design constraints:

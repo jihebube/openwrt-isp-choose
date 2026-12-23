@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Test-only nft(8) mock.  Syntax checks go to the real nft binary; commits are
 # recorded in DEVPTEST_NFT_APPLIED so tests can inspect what would be loaded.
 # On the build host netlink may be unavailable, so the check path is allowed to

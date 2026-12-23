@@ -1,4 +1,5 @@
 #!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # isp-choose service.
 # START after mwan3 so that its rules and ip rules are in place.
 # STOP before mwan3 so that our table is removed first.

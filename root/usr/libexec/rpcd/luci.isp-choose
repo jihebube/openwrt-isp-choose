@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # luci.isp-choose rpcd backend.
 #
 # Three RPC methods:

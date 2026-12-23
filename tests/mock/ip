@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Test-only ip(8) mock.  It returns the fixture text selected by environment
 # variables instead of touching the host network stack.
 

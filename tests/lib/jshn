@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: LicenseRef-MITNC-1.0
 # Test-only minimal jshn replacement.
 #
 # Write mode (-w): read the JSON_* environment variables produced by
